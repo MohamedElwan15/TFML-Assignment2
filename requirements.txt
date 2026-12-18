@@ -1,0 +1,5 @@
+python -m pip install scikit-learn
+python -m pip install numpy
+
+(optional)
+python -m pip install matplotlib
