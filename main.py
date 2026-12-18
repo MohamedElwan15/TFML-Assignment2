@@ -77,8 +77,46 @@ class NeuralNetwork:
             "Z": Z_values
         }
         return A, cache
+    
+    def compute_loss(self, Y_pred, Y_true):
+        eps = 1e-12
+        Y_pred = np.clip(Y_pred, eps, 1.0)          # avoid log(0)
+        return -np.mean(np.sum(Y_true * np.log(Y_pred), axis=1))
+
+    def backward(self, Y_true, cache):
+        A, Z = cache["A"], cache["Z"]
+        m = Y_true.shape[0]
+        L = len(self.weights)
+        dW, db = [None] * L, [None] * L
+
+        dZ = (A[-1] - Y_true) / m
+
+        for i in reversed(range(L)):
+            dW[i] = A[i].T @ dZ
+            db[i] = np.sum(dZ, axis=0, keepdims=True)
+
+            if i > 0:
+                dA = dZ @ self.weights[i].T         
+                if self.activation == "relu":
+                    dZ = dA * (Z[i - 1] > 0)         
+                else:
+                    dZ = dA * A[i] * (1 - A[i])      
+        return {"dW": dW, "db": db}
+
+    def update_parameters(self, grads, learning_rate):
+        """Gradient descent step."""
+        for i in range(len(self.weights)):
+            self.weights[i] -= learning_rate * grads["dW"][i]
+            self.biases[i] -= learning_rate * grads["db"][i]
 
 if __name__ == "__main__":
     X, y, Y = load_data()
-    print("X:", X.shape, X.min(), X.max(), "| y:", y.shape, "| Y:", Y.shape)
-    save_each_image(X, y)
+    # print("X:", X.shape, X.min(), X.max(), "| y:", y.shape, "| Y:", Y.shape)
+    # save_each_image(X, y)
+
+
+    # what a learning cycle looks like
+    #     P, cache = nn.forward(X)          # 1. guess
+    #     loss = nn.compute_loss(P, Y)      # 2. score the guess
+    #     grads = nn.backward(Y, cache)     # 3. who's to blame?
+    #     nn.update_parameters(grads, 0.5)  # 4. adjust the weights
