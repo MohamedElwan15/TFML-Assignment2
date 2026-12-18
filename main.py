@@ -1,5 +1,6 @@
 import numpy as np
 from sklearn.datasets import load_digits
+from visualize import save_each_image
 
 def load_data():
     X, y = load_digits(return_X_y=True)
@@ -19,3 +20,4 @@ def load_data():
 if __name__ == "__main__":
     X, y, Y = load_data()
     print("X:", X.shape, X.min(), X.max(), "| y:", y.shape, "| Y:", Y.shape)
+    save_each_image(X, y)
