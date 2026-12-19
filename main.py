@@ -1,5 +1,6 @@
 import numpy as np
 from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
 from visualize import save_each_image
 
 def load_data():
@@ -59,7 +60,7 @@ class NeuralNetwork:
             X = X.reshape(1, -1)
 
         # Store activations and weighted sums for backpropagation
-        activations = [X]
+        activations = [X] 
         Z_values = []
         A = X
         for i in range(len(self.weights)):
@@ -77,6 +78,13 @@ class NeuralNetwork:
             "Z": Z_values
         }
         return A, cache
+
+    def predict(self, X):
+        probabilities, _ = self.forward(X)
+        predictions = np.argmax(probabilities, axis=1)
+        if np.asarray(X).ndim == 1:
+            return int(predictions[0])
+        return predictions
     
     def compute_loss(self, Y_pred, Y_true):
         eps = 1e-12
@@ -109,12 +117,56 @@ class NeuralNetwork:
             self.weights[i] -= learning_rate * grads["dW"][i]
             self.biases[i] -= learning_rate * grads["db"][i]
 
+def split_data(X, y, Y):
+    X_train, X_temp, y_train, y_temp, Y_train, Y_temp = train_test_split( X, y, Y, test_size=0.30, random_state=42,stratify=y )
+    X_val, X_test, y_val, y_test, Y_val, Y_test = train_test_split( X_temp, y_temp, Y_temp, test_size=0.50, random_state=42, stratify=y_temp )
+    return ( X_train, X_val, X_test, y_train, y_val, y_test, Y_train, Y_val, Y_test)
+
+def train_model(nn, X_train, Y_train, X_val, Y_val):
+
+    for i in range(100):
+        predictions, cache = nn.forward(X_train)
+        grads = nn.backward(Y_train, cache)
+        nn.update_parameters(grads, 0.1)
+
+    validation_predictions, _ = nn.forward(X_val)
+    validation_loss = nn.compute_loss(validation_predictions, Y_val)
+    validation_accuracy = np.mean( np.argmax(validation_predictions, axis=1) == np.argmax(Y_val, axis=1) )
+    print("Validation Accuracy:", f"{validation_accuracy:.2%}")
+    return validation_loss
+
+def evaluate_model(nn, X_test, Y_test):
+    predictions, _ = nn.forward(X_test)
+    accuracy = np.mean( np.argmax(predictions, axis=1) == np.argmax(Y_test, axis=1) )
+    print("Test Accuracy:", f"{accuracy:.2%}")
+    return accuracy
+
+
 if __name__ == "__main__":
     X, y, Y = load_data()
+    ( X_train, X_val, X_test, y_train, y_val, y_test, Y_train, Y_val, Y_test ) = split_data(X, y, Y)
+
+    number_of_layers = int(input("Enter number of hidden layers: "))
+    hidden_layers = []
+    for i in range(number_of_layers):
+        neurons = int(input(f"Enter number of neurons in hidden layer {i + 1}: "))
+        hidden_layers.append(neurons)
+
+    activation = input("Choose activation Relu or segmoid : ").lower()
+    while activation not in ["relu", "sigmoid"]:
+        activation = input(" choose relu or sigmoid : ").lower()
+
+    nn = NeuralNetwork( hidden_layers=hidden_layers, activation=activation, random_state=42)
+    train_model(nn, X_train, Y_train, X_val, Y_val)
+    evaluate_model(nn, X_test, Y_test)
+    sample = X_test[0]
+    prediction = nn.predict(sample)
+    print("Actual digit:", y_test[0])
+    print("Predicted digit:", prediction)
+
+
     # print("X:", X.shape, X.min(), X.max(), "| y:", y.shape, "| Y:", Y.shape)
     # save_each_image(X, y)
-
-
     # what a learning cycle looks like
     #     P, cache = nn.forward(X)          # 1. guess
     #     loss = nn.compute_loss(P, Y)      # 2. score the guess
